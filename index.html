@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Income Tracker"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<title>Income & Tax Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f; --bg2: #0f172a; --bg3: #1e293b; --bg4: #334155;
+    --txt: #f1f5f9; --txt2: #94a3b8; --txt3: #64748b;
+    --blue: #60a5fa; --green: #4ade80; --amber: #fbbf24;
+    --red: #f87171; --purple: #c084fc; --pink: #f472b6;
+    --safe: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--txt); font-family: 'IBM Plex Sans Thai', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  input, select, button { font-family: inherit; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(180deg, #0f172a 0%, #0a0a0f 100%);
+    border-bottom: 1px solid #1e293b;
+    padding: max(env(safe-area-inset-top, 0px), 12px) 20px 14px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-sub { font-size: 10px; color: var(--txt3); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 3px; }
+  .header-title { font-size: 20px; font-weight: 700; }
+  .header-name { font-size: 11px; color: var(--txt3); margin-top: 1px; }
+
+  /* Tabs */
+  .tabs { display: flex; background: var(--bg2); border-bottom: 1px solid #1e293b; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 1; min-width: 0; padding: 11px 4px; background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--txt3); font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: color .2s; }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+  /* Page */
+  .page { display: none; padding: 16px; padding-bottom: calc(16px + var(--safe)); }
+  .page.active { display: block; }
+
+  /* Card */
+  .card { background: var(--bg3); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .card-border-blue  { border: 1px solid rgba(96,165,250,.3); }
+  .card-border-green { border: 1px solid rgba(74,222,128,.3); }
+  .card-border-dim   { border: 1px solid var(--bg4); }
+
+  /* Alert */
+  .alert { border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .alert-safe   { background: linear-gradient(135deg,#14532d,#166534); border: 1px solid #4ade80; }
+  .alert-warn   { background: linear-gradient(135deg,#78350f,#92400e); border: 1px solid #fbbf24; }
+  .alert-danger { background: linear-gradient(135deg,#7f1d1d,#991b1b); border: 1px solid #f87171; }
+  .alert-sub { font-size: 10px; opacity: .8; margin-bottom: 4px; }
+  .alert-msg { font-size: 13px; font-weight: 700; }
+
+  /* Progress */
+  .progress-track { background: var(--bg2); border-radius: 8px; height: 10px; overflow: hidden; }
+  .progress-bar   { height: 100%; border-radius: 8px; transition: width 1s ease; }
+
+  /* Grid */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-card { background: var(--bg3); border-radius: 10px; padding: 12px 14px; }
+  .stat-lbl { font-size: 10px; color: var(--txt3); margin-bottom: 4px; }
+  .stat-val { font-size: 15px; font-weight: 700; }
+  .stat-sub { font-size: 10px; color: var(--txt2); margin-top: 2px; }
+
+  /* Badge */
+  .badge { display: inline-block; border-radius: 5px; padding: 1px 7px; font-size: 10px; font-weight: 700; }
+  .badge-vat  { background: rgba(96,165,250,.15); color: var(--blue); }
+  .badge-novat{ background: rgba(148,163,184,.1);  color: var(--txt2); }
+
+  /* Section label */
+  .section-lbl { font-size: 12px; color: var(--txt2); margin-bottom: 12px; }
+
+  /* Type bar */
+  .type-row { margin-bottom: 10px; }
+  .type-row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .bar-track { background: var(--bg2); border-radius: 4px; height: 5px; }
+  .bar-fill  { height: 100%; border-radius: 4px; }
+
+  /* Chart */
+  .chart { display: flex; align-items: flex-end; gap: 3px; height: 90px; }
+  .chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .chart-bars { width: 100%; display: flex; flex-direction: column; justify-content: flex-end; height: 70px; gap: 1px; }
+  .chart-bar  { width: 100%; border-radius: 2px 2px 0 0; min-height: 0; transition: height .5s ease; }
+  .chart-lbl  { font-size: 8px; }
+
+  /* Entry item */
+  .entry { background: var(--bg3); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px; }
+  .entry-body { flex: 1; min-width: 0; }
+  .entry-head { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; flex-wrap: wrap; }
+  .entry-name { font-size: 13px; font-weight: 600; }
+  .entry-amount { font-size: 15px; font-weight: 700; margin-top: 1px; }
+  .entry-meta { font-size: 10px; color: var(--txt3); margin-top: 2px; }
+  .del-btn { background: none; border: none; color: #ef4444; font-size: 20px; cursor: pointer; line-height: 1; padding: 0 2px; flex-shrink: 0; }
+
+  /* Form */
+  .form-lbl { font-size: 11px; color: var(--txt2); margin-bottom: 4px; }
+  .form-group { margin-bottom: 12px; }
+  .form-hint  { font-size: 10px; margin-top: 4px; }
+  .form-input {
+    width: 100%; background: var(--bg2); border: 1px solid var(--bg4); border-radius: 8px;
+    padding: 10px 12px; color: var(--txt); font-size: 14px; outline: none;
+    transition: border-color .2s;
+  }
+  .form-input:focus { border-color: var(--blue); }
+  select.form-input option { background: var(--bg2); }
+  .submit-btn {
+    width: 100%; background: linear-gradient(135deg,#3b82f6,#6366f1); border: none;
+    border-radius: 10px; padding: 14px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: opacity .2s;
+  }
+  .submit-btn:active { opacity: .8; }
+
+  /* Fund card */
+  .fund-card { border-radius: 12px; padding: 16px; margin-bottom: 12px; background: var(--bg3); }
+  .fund-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .fund-name { font-size: 16px; font-weight: 700; }
+  .fund-desc { font-size: 10px; color: var(--txt3); margin-top: 2px; }
+  .fund-amount { font-size: 18px; font-weight: 800; text-align: right; }
+  .fund-amountlbl { font-size: 10px; color: var(--txt3); }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--bg3); border: 1px solid var(--bg4); border-radius: 10px;
+    padding: 10px 20px; font-size: 14px; z-index: 999;
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,.5);
+  }
+  #toast.show { opacity: 1; }
+
+  /* Summary row */
+  .summary-row { background: var(--bg3); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  /* Install hint */
+  .install-hint { background: var(--bg2); border: 1px solid var(--bg4); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; color: var(--txt2); line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="header">
+  <div class="header-sub">รายรับทั้งหมด + VAT Monitor • <span id="hdr-year"></span></div>
+  <div class="header-title">Income & Tax Planner</div>
+  <div class="header-name">นายศิราม สุวรรณวิภัช</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('dashboard')">📊 ภาพรวม</button>
+  <button class="tab" onclick="showTab('fund')">📈 กองทุน</button>
+  <button class="tab" onclick="showTab('entries')">📋 รายการ</button>
+  <button class="tab" onclick="showTab('add')">➕ เพิ่ม</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="page active"></div>
+
+<!-- FUND -->
+<div id="tab-fund" class="page"></div>
+
+<!-- ENTRIES -->
+<div id="tab-entries" class="page"></div>
+
+<!-- ADD -->
+<div id="tab-add" class="page">
+  <div class="card">
+    <div style="font-size:14px;font-weight:700;margin-bottom:12px;">➕ เพิ่มรายได้</div>
+    <div class="form-group">
+      <div class="form-lbl">วันที่</div>
+      <input type="date" id="f-date" class="form-input"/>
+    </div>
+    <div class="form-group">
+      <div class="form-lbl">ประเภท</div>
+      <select id="f-type" class="form-input" onchange="updateTypeHint()">
+        <optgroup label="── นับในเกณฑ์ VAT 1.8M ──">
+          <option value="lecture">🎤 ค่าบรรยาย</option>
+          <option value="consulting">🧠 ที่ปรึกษา</option>
+          <option value="royalty">📚 ค่าลิขสิทธิ์/ตำรา</option>
+          <option value="other_vat">📦 อื่นๆ (นับ VAT)</option>
+        </optgroup>
+        <optgroup label="── ไม่นับในเกณฑ์ VAT ──">
+          <option value="salary">💼 เงินเดือน</option>
+          <option value="other">💰 อื่นๆ (ไม่นับ VAT)</option>
+        </optgroup>
+      </select>
+      <div id="type-hint" class="form-hint"></div>
+    </div>
+    <div class="form-group">
+      <div class="form-lbl">จำนวนเงิน (บาท) — ยอดก่อนหักภาษี</div>
+      <input type="number" id="f-amount" class="form-input" placeholder="เช่น 15000"/>
+    </div>
+    <div class="form-group" style="margin-bottom:16px;">
+      <div class="form-lbl">หมายเหตุ</div>
+      <input type="text" id="f-note" class="form-input" placeholder="ชื่อบริษัท / งาน"/>
+    </div>
+    <button class="submit-btn" onclick="addEntry()">บันทึก</button>
+  </div>
+</div>
+
+<script>
+const VAT_THRESHOLD = 1800000;
+const MONTHS_TH = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const NOW = new Date();
+const CY = NOW.getFullYear();
+const CM = NOW.getMonth(); // 0-indexed
+
+document.getElementById("hdr-year").textContent = CY;
+document.getElementById("f-date").value = NOW.toISOString().split("T")[0];
+
+const TYPES = {
+  lecture:    { label:"ค่าบรรยาย",          icon:"🎤", color:"#60a5fa", vat:true,  desc:"ม.40(2)/40(6) — นับ VAT" },
+  consulting: { label:"ที่ปรึกษา",          icon:"🧠", color:"#f59e0b", vat:true,  desc:"ม.40(6) — นับ VAT" },
+  royalty:    { label:"ค่าลิขสิทธิ์/ตำรา", icon:"📚", color:"#f472b6", vat:true,  desc:"ม.40(3) — นับ VAT" },
+  other_vat:  { label:"อื่นๆ (นับ VAT)",    icon:"📦", color:"#c084fc", vat:true,  desc:"รายได้อิสระ — นับ VAT" },
+  salary:     { label:"เงินเดือน",           icon:"💼", color:"#4ade80", vat:false, desc:"ม.40(1) — ไม่นับ VAT" },
+  other:      { label:"อื่นๆ (ไม่นับ VAT)", icon:"💰", color:"#94a3b8", vat:false, desc:"เช่น ดอกเบี้ย เงินปันผล" },
+};
+
+const FUND_LIMITS = [
+  { id:"rmf", label:"RMF",      pct:.30, max:500000, color:"#818cf8", desc:"30% ของรายได้ สูงสุด 500,000 บ." },
+  { id:"ssf", label:"SSF",      pct:.30, max:200000, color:"#34d399", desc:"30% ของรายได้ สูงสุด 200,000 บ." },
+  { id:"pvd", label:"กบข./PVD", pct:.15, max:500000, color:"#fbbf24", desc:"15% ของรายได้ สูงสุด 500,000 บ." },
+];
+
+const SEED = [
+  { id:1, date:"2026-01-09", type:"lecture",    amount:15463.92, note:"Boehringer Ingelheim — Payment Advice 2000000107" },
+  { id:2, date:"2026-02-03", type:"lecture",    amount:10300.00, note:"Pet Well Soon — หนังสือรับรองฯ เล่ม 2026-02" },
+  { id:3, date:"2026-03-02", type:"lecture",    amount:10300.00, note:"Pet Well Soon — หนังสือรับรองฯ เล่ม 2026-03" },
+  { id:4, date:"2026-04-01", type:"lecture",    amount:10300.00, note:"Pet Well Soon — หนังสือรับรองฯ เล่ม 2026-04" },
+];
+
+// Storage
+function loadEntries() {
+  try { const d = localStorage.getItem("income_v3"); return d ? JSON.parse(d) : null; } catch { return null; }
+}
+function saveEntries(e) { try { localStorage.setItem("income_v3", JSON.stringify(e)); } catch {} }
+
+let entries = loadEntries();
+if (!entries) { entries = SEED; saveEntries(entries); }
+
+// Helpers
+const fmt  = n => Math.round(n).toLocaleString("th-TH");
+const fmt2 = n => n.toLocaleString("th-TH", {minimumFractionDigits:2, maximumFractionDigits:2});
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"), 2200);
+}
+
+// Tabs
+function showTab(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("tab-"+name).classList.add("active");
+  document.querySelectorAll(".tab").forEach(t => { if (t.textContent.includes(name === "dashboard" ? "ภาพรวม" : name === "fund" ? "กองทุน" : name === "entries" ? "รายการ" : "เพิ่ม")) t.classList.add("active"); });
+  if (name !== "add") render();
+}
+
+// Type hint
+function updateTypeHint() {
+  const type = document.getElementById("f-type").value;
+  const t = TYPES[type];
+  const el = document.getElementById("type-hint");
+  if (t) {
+    el.style.color = t.vat ? "#60a5fa" : "#94a3b8";
+    el.textContent = (t.vat ? "✅ นับใน VAT Tracker" : "⬜ ไม่นับใน VAT Tracker") + " — " + t.desc;
+  }
+}
+updateTypeHint();
+
+// Add entry
+function addEntry() {
+  const date   = document.getElementById("f-date").value;
+  const type   = document.getElementById("f-type").value;
+  const amount = parseFloat(document.getElementById("f-amount").value);
+  const note   = document.getElementById("f-note").value.trim();
+  if (!date || isNaN(amount) || amount <= 0) { toast("⚠️ กรุณากรอกวันที่และจำนวนเงิน"); return; }
+  const entry = { id: Date.now(), date, type, amount, note };
+  entries = [entry, ...entries].sort((a,b)=>b.date.localeCompare(a.date));
+  saveEntries(entries);
+  document.getElementById("f-amount").value = "";
+  document.getElementById("f-note").value = "";
+  toast("✅ บันทึกแล้ว");
+  showTab("dashboard");
+}
+
+// Delete
+function delEntry(id) {
+  entries = entries.filter(e => e.id !== id);
+  saveEntries(entries);
+  toast("🗑 ลบแล้ว");
+  render();
+}
+
+// Render
+function render() {
+  const yr       = entries.filter(e => e.date.startsWith(String(CY)));
+  const totalYTD = yr.reduce((s,e)=>s+e.amount, 0);
+  const vatYTD   = yr.filter(e=>TYPES[e.type]?.vat).reduce((s,e)=>s+e.amount, 0);
+  const months   = CM + 1;
+  const avgTotal = months > 0 ? totalYTD / months : 0;
+  const avgVat   = months > 0 ? vatYTD / months : 0;
+  const projTotal= avgTotal * 12;
+  const projVat  = avgVat * 12;
+  const vatPct   = clamp((vatYTD / VAT_THRESHOLD)*100, 0, 100);
+  const remaining= Math.max(0, VAT_THRESHOLD - vatYTD);
+  const willExceed = projVat >= VAT_THRESHOLD;
+  const monthsLeft = avgVat > 0 ? remaining / avgVat : null;
+
+  // Monthly
+  const monthly = Array.from({length:12},(_,i)=>{
+    const key = `${CY}-${String(i+1).padStart(2,"0")}`;
+    const all = yr.filter(e=>e.date.startsWith(key));
+    return { lbl:MONTHS_TH[i], idx:i, total:all.reduce((s,e)=>s+e.amount,0), vat:all.filter(e=>TYPES[e.type]?.vat).reduce((s,e)=>s+e.amount,0) };
+  });
+  const maxM = Math.max(...monthly.map(m=>m.total), 1);
+
+  // By type
+  const byType = Object.entries(TYPES).map(([id,t])=>({id,...t,sum:yr.filter(e=>e.type===id).reduce((s,e)=>s+e.amount,0)})).filter(t=>t.sum>0);
+
+  // Fund
+  const funds = FUND_LIMITS.map(f=>({...f, maxAllowed: Math.min(f.max, projTotal*f.pct), ytdBudget: Math.min(f.max, totalYTD*f.pct)}));
+
+  // ── Dashboard ──────────────────────────────────────────────
+  const alertCls = willExceed ? "alert-danger" : vatYTD > VAT_THRESHOLD*.75 ? "alert-warn" : "alert-safe";
+  const alertMsg = willExceed
+    ? `Projection VAT: ฿${fmt(projVat)} — ควรพิจารณาเปิดบริษัท`
+    : monthsLeft
+      ? `เหลืออีก ฿${fmt(remaining)} จะถึง 1.8M (~${monthsLeft.toFixed(1)} เดือน)`
+      : `เหลืออีก ฿${fmt(remaining)} จะถึง 1.8M`;
+  const alertIcon = willExceed ? "⚠️ คาดว่าจะเกินเกณฑ์ VAT" : "✅ รายได้อิสระยังต่ำกว่าเกณฑ์";
+
+  const barColor = vatPct>=100 ? "#f87171" : vatPct>=75 ? "#fbbf24" : "#60a5fa";
+
+  const typeRows = byType.map(t=>`
+    <div class="type-row">
+      <div class="type-row-head">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="font-size:13px">${t.icon} ${t.label}</span>
+          <span class="badge ${t.vat?"badge-vat":"badge-novat"}">${t.vat?"นับ VAT":"ไม่นับ VAT"}</span>
+        </div>
+        <span style="font-size:13px;font-weight:600;color:${t.color}">฿${fmt(t.sum)}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="background:${t.color};width:${(t.sum/totalYTD*100).toFixed(1)}%"></div></div>
+    </div>`).join("");
+
+  const chartCols = monthly.map(m=>`
+    <div class="chart-col">
+      <div class="chart-bars">
+        <div class="chart-bar" style="background:${m.idx===CM?"#60a5fa":"#3b82f6"};height:${(m.vat/maxM*66).toFixed(1)}px"></div>
+        <div class="chart-bar" style="background:${m.idx===CM?"#4ade80":"#166534"};height:${((m.total-m.vat)/maxM*66).toFixed(1)}px"></div>
+      </div>
+      <div class="chart-lbl" style="color:${m.idx===CM?"#f1f5f9":"#64748b"}">${m.lbl}</div>
+    </div>`).join("");
+
+  document.getElementById("tab-dashboard").innerHTML = `
+    <div style="padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))">
+      <div class="alert ${alertCls}">
+        <div class="alert-sub">${alertIcon}</div>
+        <div class="alert-msg">${alertMsg}</div>
+      </div>
+      <div class="grid2">
+        <div class="stat-card card-border-dim">
+          <div class="stat-lbl">รายรับรวมทั้งหมด YTD</div>
+          <div class="stat-val mono">฿${fmt(totalYTD)}</div>
+          <div class="stat-sub">Projection: ฿${fmt(projTotal)}</div>
+        </div>
+        <div class="stat-card card-border-blue">
+          <div class="stat-lbl">รายได้อิสระ (นับ VAT)</div>
+          <div class="stat-val mono" style="color:var(--blue)">฿${fmt(vatYTD)}</div>
+          <div class="stat-sub">Projection: ฿${fmt(projVat)}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-size:11px;color:var(--txt2)">รายได้อิสระ vs เกณฑ์ VAT 1.8M</span>
+          <span style="font-size:11px;color:var(--txt2)">${vatPct.toFixed(1)}%</span>
+        </div>
+        <div class="progress-track" style="margin-bottom:8px">
+          <div class="progress-bar" style="width:${vatPct}%;background:${barColor}"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--txt3)">
+          <span>฿0</span><span>฿900K</span><span>฿1.8M</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-lbl">แบ่งตามประเภทรายได้</div>
+        ${byType.length ? typeRows : '<div style="color:var(--txt3);text-align:center;padding:8px 0;font-size:13px">ยังไม่มีรายการ</div>'}
+      </div>
+      <div class="card">
+        <div class="section-lbl" style="margin-bottom:8px">รายเดือน ปี ${CY}</div>
+        <div style="display:flex;gap:8px;font-size:9px;color:var(--txt3);margin-bottom:8px">
+          <span style="background:rgba(96,165,250,.15);color:var(--blue);padding:1px 6px;border-radius:4px">■ นับ VAT</span>
+          <span style="background:rgba(74,222,128,.1);color:var(--green);padding:1px 6px;border-radius:4px">■ ไม่นับ VAT</span>
+        </div>
+        <div class="chart">${chartCols}</div>
+      </div>
+    </div>`;
+
+  // ── Fund ────────────────────────────────────────────────────
+  const fundCards = funds.map(f=>`
+    <div class="fund-card" style="border:1px solid ${f.color}33">
+      <div class="fund-head">
+        <div>
+          <div class="fund-name" style="color:${f.color}">${f.label}</div>
+          <div class="fund-desc">${f.desc}</div>
+        </div>
+        <div>
+          <div class="fund-amount mono" style="color:var(--txt)">฿${fmt(f.maxAllowed)}</div>
+          <div class="fund-amountlbl">วงเงินสูงสุดปีนี้</div>
+        </div>
+      </div>
+      <div class="progress-track" style="margin-bottom:6px">
+        <div class="progress-bar" style="background:${f.color};width:${clamp(f.ytdBudget/f.max*100,0,100).toFixed(1)}%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--txt3)">
+        <span>ณ ปัจจุบัน: ฿${fmt(f.ytdBudget)}</span>
+        <span>เพดาน: ฿${fmt(f.max)}</span>
+      </div>
+    </div>`).join("");
+
+  document.getElementById("tab-fund").innerHTML = `
+    <div style="padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))">
+      <div class="card card-border-dim" style="background:var(--bg2);margin-bottom:14px">
+        <div style="font-size:11px;color:var(--txt2);margin-bottom:8px">รายรับรวม YTD vs Projection (${months} เดือน)</div>
+        <div class="grid2" style="margin-bottom:0">
+          <div>
+            <div style="font-size:10px;color:var(--txt3)">YTD จริง</div>
+            <div style="font-size:20px;font-weight:800" class="mono">฿${fmt(totalYTD)}</div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--txt3)">Projection ทั้งปี</div>
+            <div style="font-size:20px;font-weight:800;color:var(--amber)" class="mono">฿${fmt(projTotal)}</div>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--txt2);margin-bottom:10px">วงเงินลดหย่อนกองทุน (คำนวณจาก Projection)</div>
+      ${fundCards}
+      <div class="card card-border-dim" style="background:var(--bg2)">
+        <div style="font-size:11px;color:var(--txt2);margin-bottom:6px">⚠️ หมายเหตุ</div>
+        <div style="font-size:11px;color:var(--txt3);line-height:1.8">
+          • RMF + SSF + กบข. รวมกันไม่เกิน <strong style="color:var(--txt)">฿500,000</strong> ต่อปี<br>
+          • ใช้ <strong style="color:var(--txt)">รายรับรวม</strong> (รวมเงินเดือน) เป็นฐานคำนวณ<br>
+          • ควรปรึกษานักวางแผนการเงินก่อนตัดสินใจ
+        </div>
+      </div>
+    </div>`;
+
+  // ── Entries ─────────────────────────────────────────────────
+  const rows = yr.length === 0
+    ? `<div style="text-align:center;color:var(--txt3);padding:40px 0">ยังไม่มีรายการ</div>`
+    : yr.map(e=>{
+        const t = TYPES[e.type] || TYPES.other;
+        return `
+          <div class="entry" style="border-left:3px solid ${t.color}">
+            <div class="entry-body">
+              <div class="entry-head">
+                <span class="entry-name">${t.icon} ${t.label}</span>
+                <span class="badge ${t.vat?"badge-vat":"badge-novat"}">${t.vat?"นับ VAT":"ไม่นับ VAT"}</span>
+              </div>
+              <div class="entry-amount mono" style="color:${t.color}">฿${fmt2(e.amount)}</div>
+              <div class="entry-meta">${e.date}${e.note?" · "+e.note:""}</div>
+            </div>
+            <button class="del-btn" onclick="delEntry(${e.id})">×</button>
+          </div>`;
+      }).join("");
+
+  document.getElementById("tab-entries").innerHTML = `
+    <div style="padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))">
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:11px">
+        <span style="color:var(--txt3)">${yr.length} รายการ ปี ${CY}</span>
+        <span style="color:var(--blue)">VAT: ฿${fmt(vatYTD)} &nbsp;|&nbsp; <span style="color:var(--green)">รวม: ฿${fmt(totalYTD)}</span></span>
+      </div>
+      ${rows}
+      ${yr.length > 0 ? `<div class="summary-row"><span style="color:var(--txt2);font-size:13px">รวมทั้งหมด</span><span class="mono" style="font-size:16px;font-weight:800;color:var(--green)">฿${fmt2(totalYTD)}</span></div>` : ""}
+    </div>`;
+
+  // update entries tab label
+  document.querySelectorAll(".tab")[2].textContent = `📋 รายการ(${yr.length})`;
+}
+
+render();
+</script>
+</body>
+</html>
